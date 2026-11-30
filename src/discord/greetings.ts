@@ -1,4 +1,5 @@
 import type { Message } from "discord.js";
+import { isQuarantined } from "./antiSpam.js";
 import { logger } from "../logger.js";
 import { config } from "../config.js";
 import { AiLimiter, LIMIT_REPLIES } from "./aiLimits.js";
@@ -107,7 +108,7 @@ async function repliedBotText(message: Message): Promise<string | undefined> {
 
 /** Answer anyone who @s Big Tex (or DMs him): canned hellos for greetings, Claude for everything else. */
 export async function handleGreeting(message: Message): Promise<void> {
-  if (message.author.bot || message.system || !isAddressedToBot(message)) return;
+  if (message.author.bot || message.system || !isAddressedToBot(message) || isQuarantined(message)) return;
 
   const now = Date.now();
   if (now - (lastReplyAt.get(message.author.id) ?? 0) < COOLDOWN_MS) return;
