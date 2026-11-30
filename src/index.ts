@@ -9,6 +9,7 @@ import { handleRsvpButton } from "./discord/buttons.js";
 import { handleGreeting } from "./discord/greetings.js";
 import { handleHallOfFameReaction } from "./discord/hallOfFame.js";
 import { handleForumThreadCreate, handleForumThreadDelete, handleForumThreadUpdate } from "./discord/forumEvents.js";
+import { handleSpam } from "./discord/antiSpam.js";
 import { handleSuggestion } from "./discord/suggestions.js";
 import { addNsfwToRolePanels, handleRoleComponent } from "./discord/roles.js";
 import { commandsByName } from "./discord/commands/index.js";
@@ -21,8 +22,15 @@ const cfg = config(); // fail fast on bad env
 if (!cfg.SEATGEEK_CLIENT_ID) logger.warn("SEATGEEK_CLIENT_ID not set; ingesting calendar feeds only");
 
 // GuildMessages/DirectMessages are not privileged: we only get message text when the bot is mentioned or DMed.
+// SPAM_READ_CONTENT opts into the privileged Message Content intent (must also be enabled in the Developer Portal).
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildMessageReactions, GatewayIntentBits.DirectMessages],
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.GuildMessageReactions,
+    GatewayIntentBits.DirectMessages,
+    ...(cfg.SPAM_READ_CONTENT ? [GatewayIntentBits.MessageContent] : []),
+  ],
   // DM channels aren't cached, so DMs arrive as partials; reactions on messages from before boot arrive as partials too.
   partials: [Partials.Channel, Partials.Message, Partials.Reaction],
 });
@@ -93,6 +101,8 @@ client.once(Events.ClientReady, async (c) => {
 });
 
 client.on(Events.InteractionCreate, (i) => void onInteraction(i));
+// Spam first: it marks a spammer synchronously, so the handlers below can ignore them.
+client.on(Events.MessageCreate, (m) => void handleSpam(m).catch((err) => logger.warn({ err }, "spam filter failed")));
 client.on(Events.MessageCreate, (m) => void handleGreeting(m).catch((err) => logger.warn({ err }, "greeting failed")));
 client.on(Events.MessageCreate, (m) => void handleSuggestion(m).catch((err) => logger.warn({ err }, "suggestion votes failed")));
 client.on(Events.ThreadCreate, (t, isNew) => void handleForumThreadCreate(t, isNew).catch((err) => logger.warn({ err }, "forum event failed")));

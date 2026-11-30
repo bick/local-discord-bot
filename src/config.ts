@@ -18,6 +18,18 @@ const EnvSchema = z.object({
   BOT_NAME: z.string().min(2).max(32).default("Big Tex"),
   /** Comma-separated Discord user IDs allowed to change the bot's profile. Defaults to the app owner / team. */
   BOT_OWNER_IDS: z.string().optional(),
+  /** Spam-bot detection: delete the spammer's recent messages, time them out, and gloat. On unless "false". */
+  SPAM_FILTER: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
+  /** Timeout for detected spammers, in minutes (0 = don't time out). Needs the Moderate Members permission. */
+  SPAM_TIMEOUT_MINUTES: z.coerce.number().int().min(0).max(40320).default(60),
+  /** Request the privileged Message Content intent so the filter can also catch copy-pasted messages. Enable it in the Developer Portal first. */
+  SPAM_READ_CONTENT: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
   PORT: z.coerce.number().int().positive().optional(),
   POLL_CRON: z.string().default("0 */6 * * *"),
   DIGEST_CRON: z.string().default("0 17 * * 4"), // Thursday 5pm

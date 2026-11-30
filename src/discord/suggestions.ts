@@ -1,4 +1,5 @@
 import { ChannelType, type Message } from "discord.js";
+import { isQuarantined } from "./antiSpam.js";
 
 export const SUGGESTIONS_CHANNEL_NAME = "server-suggestions";
 export const VOTE_EMOJIS = ["👍", "👎"] as const;
@@ -8,7 +9,7 @@ export const VOTE_EMOJIS = ["👍", "👎"] as const;
  * Works whether #server-suggestions is a text channel (each top-level message) or a forum (each post).
  */
 export async function handleSuggestion(message: Message): Promise<void> {
-  if (!message.inGuild() || message.author.bot || message.system) return;
+  if (!message.inGuild() || message.author.bot || message.system || isQuarantined(message)) return;
   const ch = message.channel;
   const isSuggestion = ch.isThread()
     ? ch.parent?.type === ChannelType.GuildForum && ch.parent.name === SUGGESTIONS_CHANNEL_NAME && message.id === ch.id // the post itself, not replies
